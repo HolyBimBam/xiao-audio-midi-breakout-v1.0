@@ -18,4 +18,9 @@ using ButtonCallback = void (*)(uint8_t index, bool pressed);
 void on_pot(PotCallback cb);
 void on_button(ButtonCallback cb);
 
+// Force the next tick to re-emit every pot's current value through the
+// callback (clears the internal deadband memory). Useful after boot to
+// snap synth state to the physical pot positions.
+void resync();
+
 }  // namespace controls

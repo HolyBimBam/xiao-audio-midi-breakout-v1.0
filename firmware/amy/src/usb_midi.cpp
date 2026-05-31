@@ -1,5 +1,6 @@
 #include "usb_midi.h"
 
+#include <Arduino.h>
 #include <Adafruit_TinyUSB.h>
 #include <AMY-Arduino.h>
 
@@ -73,25 +74,48 @@ Reassembler rasm;
 }  // namespace
 
 void begin() {
-    // Identify the device on the host side. Tweak as you like.
+    // Bring up TinyUSB explicitly so we control init order. arduino-pico
+    // would otherwise defer this until after setup() returns, but AMY
+    // calls set_sys_clock_pll() during amy_start() which can leave USB
+    // half-initialised if we let it overlap with the framework's auto
+    // init. Order matters:
+    //   1. TinyUSBDevice.begin(0)     -- bring up the stack
+    //   2. midi_dev.begin()           -- add the MIDI interface
+    //   3. Serial.begin()             -- add the CDC interface (handled
+    //                                    by arduino-pico automatically
+    //                                    once Serial is touched)
+    //   4. wait for host enumeration
+    //   5. THEN amy_start() can change sysclk safely
+    if (!TinyUSBDevice.isInitialized()) {
+        TinyUSBDevice.begin(0);
+    }
     midi_dev.setStringDescriptor("xiao-amy-synth");
     midi_dev.begin();
-    // If our process started while the host already enumerated, force a
-    // re-enumeration so the MIDI interface shows up.
-    if (TinyUSBDevice.mounted()) {
-        TinyUSBDevice.detach();
-        delay(10);
-        TinyUSBDevice.attach();
+}
+
+void wait_for_mount(uint32_t timeout_ms) {
+    uint32_t deadline = millis() + timeout_ms;
+    while (!TinyUSBDevice.mounted() && (int32_t)(deadline - millis()) > 0) {
+        TinyUSBDevice.task();
+        delay(1);
     }
+}
+
+void poll() {
+    TinyUSBDevice.task();
+}
+
+bool mounted() {
+    return TinyUSBDevice.mounted();
 }
 
 unsigned tick() {
     if (!TinyUSBDevice.mounted()) return 0;
     unsigned fwd = 0;
-    uint8_t b;
     while (midi_dev.available()) {
-        if (midi_dev.read(&b, 1) != 1) break;
-        rasm.feed(b, fwd);
+        int v = midi_dev.read();
+        if (v < 0) break;
+        rasm.feed((uint8_t)v, fwd);
     }
     return fwd;
 }

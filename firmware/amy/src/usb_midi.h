@@ -13,4 +13,13 @@ void begin();
 // nothing pending) so the caller can blink an activity LED.
 unsigned tick();
 
+// True once the USB host has enumerated the device.
+bool mounted();
+
+// Block (with timeout) until the USB host enumerates the device.
+void wait_for_mount(uint32_t timeout_ms);
+
+// Service the TinyUSB device task; safe to call every loop iteration.
+void poll();
+
 }  // namespace usb_midi

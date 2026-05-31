@@ -63,6 +63,15 @@ void begin() {
 void on_pot(PotCallback cb)        { pot_cb = cb; }
 void on_button(ButtonCallback cb)  { btn_cb = cb; }
 
+void resync() {
+    // Reset each pot's last-emitted 7-bit value to an impossible value
+    // so the next tick() comparison is guaranteed to exceed the
+    // deadband and re-fire the callback.
+    for (int i = 0; i < NUM_POTS; ++i) {
+        pots[i].last7 = 0xFF;
+    }
+}
+
 void tick() {
     const uint32_t now = millis();
 

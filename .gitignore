@@ -7,3 +7,7 @@
 *.swp
 *.swo
 build/
+
+# Misc local files (screenshots, scratch)
+Screenshot*.png
+*.scratch
