@@ -1,0 +1,16 @@
+#pragma once
+
+#include <stdint.h>
+
+namespace usb_midi {
+
+// Initialize USB MIDI as a composite device alongside USB CDC (Serial).
+// Requires the Adafruit TinyUSB stack (set in platformio.ini).
+void begin();
+
+// Drain any inbound USB MIDI messages and forward them into AMY. Call
+// from loop(). Returns the number of messages forwarded this tick (0 if
+// nothing pending) so the caller can blink an activity LED.
+unsigned tick();
+
+}  // namespace usb_midi
