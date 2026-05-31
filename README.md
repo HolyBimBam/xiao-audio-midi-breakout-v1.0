@@ -68,13 +68,19 @@ Hard constraints to keep in mind for any firmware:
 
 ## Firmware examples
 
-- [`firmware/amy/`](firmware/amy/) — AMY synth engine on the RP2350.
-  PCM5102A I2S out, TRS Type A MIDI in/out, USB-C MIDI device, 3 pots
-  mapped to MIDI CC, 2 buttons for patch change / panic, NeoPixels for
-  feedback.
+- [`firmware/amy/`](firmware/amy/) — AMY synth engine. PCM5102A I2S out,
+  TRS Type A MIDI in/out, USB-C MIDI device, 3 pots, 2 buttons,
+  NeoPixels. 7 presets (osc-level + DX7 builtin + custom Cirrus DX7
+  voice). Tops out at 3-voice DX7 polyphony on this MCU.
+- [`firmware/dexed/`](firmware/dexed/) — DX7 firmware using the MSFA
+  engine (via Synth_Dexed). Targets 8–12 voice DX7 polyphony on the
+  RP2350. **Scaffold only** as of June 2026; engine wiring is a small
+  contained TODO in `src/main.cpp`.
 
 To add a new firmware, drop it under `firmware/<name>/` and add a row
-above. The breakout's pin map is the same for all of them.
+above. The breakout's pin map is the same for all of them — see
+[`CLAUDE.md`](CLAUDE.md) for AMY/RP2350 quirks and the SW1/SW2 hardware
+bodge required for the buttons to work.
 
 ## License
 
