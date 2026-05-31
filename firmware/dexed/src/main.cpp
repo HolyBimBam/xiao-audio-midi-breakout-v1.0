@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include <I2S.h>
+#include <dexed.h>
 
 #include "pins.h"
 #include "controls.h"
@@ -183,39 +184,69 @@ void loop() {
 // ============================================================
 namespace engine {
 
-void begin(uint32_t /*sample_rate*/) {
-    // TODO(dexed): construct the Synth_Dexed engine, e.g.
-    //   dexed = new Dexed(MAX_NOTES, sample_rate);
-    //   dexed->setMonoMode(false);
+// Polyphony. 8 voices is a common embedded DX7 target; can be bumped
+// later once we measure CPU headroom. Each voice is 6 FM operators.
+static constexpr uint8_t MAX_VOICES = 8;
+
+static Dexed *dexed = nullptr;
+
+void begin(uint32_t sample_rate) {
+    dexed = new Dexed(MAX_VOICES, sample_rate);
+    dexed->setMonoMode(false);
+    dexed->activate();
 }
 
 void load_preset(uint8_t idx) {
-    if (idx >= DEXED_PRESET_COUNT) return;
-    // TODO(dexed): push the 156-byte VCED to the engine, e.g.
-    //   dexed->loadVoiceParameters((uint8_t*)DEXED_PRESETS[idx]);
-    //   dexed->setTranspose(24);  // align to MIDI middle C, if needed
-    (void)idx;
+    if (idx >= DEXED_PRESET_COUNT || !dexed) return;
+    // loadVoiceParameters expects 156 bytes (155 VCED + 1 op-on flag).
+    // The const_cast is safe -- the engine reads but doesn't modify.
+    dexed->loadVoiceParameters(const_cast<uint8_t*>(DEXED_PRESETS[idx]));
+    dexed->doRefreshVoice();
 }
 
 void midi_in(const uint8_t *data, uint8_t len) {
-    // TODO(dexed): translate to engine calls, e.g.
-    //   case 0x90: dexed->keydown(note, velocity); break;
-    //   case 0x80: dexed->keyup(note);             break;
-    //   case 0xB0: handle CC (cutoff, mod wheel, sustain, ...);
-    (void)data; (void)len;
+    if (!dexed || len == 0) return;
+    uint8_t status = data[0] & 0xF0;
+    switch (status) {
+        case 0x90:  // note on
+            if (len >= 3) {
+                if (data[2] == 0) dexed->keyup(data[1]);
+                else              dexed->keydown(data[1], data[2]);
+            }
+            break;
+        case 0x80:  // note off
+            if (len >= 3) dexed->keyup(data[1]);
+            break;
+        case 0xB0:  // control change
+            if (len >= 3 && data[1] == 123 /* all notes off */) {
+                dexed->panic();
+            }
+            // TODO: hook CC 7 -> master gain, CC 74 -> a live param.
+            break;
+        case 0xE0:  // pitch bend
+            if (len >= 3) {
+                uint16_t bend = (uint16_t)data[1] | ((uint16_t)data[2] << 7);
+                dexed->setPitchbend(bend);
+            }
+            break;
+        default:
+            break;
+    }
 }
 
 void render(int16_t *stereo, uint16_t frames) {
-    // TODO(dexed): get mono samples from the engine and duplicate to
-    // both channels, e.g.
-    //   int16_t mono[BLOCK_SIZE];
-    //   dexed->getSamples(frames, mono);
-    //   for (uint16_t i = 0; i < frames; ++i) {
-    //       stereo[2*i + 0] = mono[i];
-    //       stereo[2*i + 1] = mono[i];
-    //   }
-    // For now: output silence so I2S keeps streaming without DC latch.
-    for (uint16_t i = 0; i < frames * 2; ++i) stereo[i] = 0;
+    if (!dexed) {
+        for (uint16_t i = 0; i < frames * 2; ++i) stereo[i] = 0;
+        return;
+    }
+    // Dexed is mono; render into the left channel of `stereo`, then
+    // duplicate to the right.
+    int16_t mono[BLOCK_SIZE];
+    dexed->getSamples(mono, frames);
+    for (uint16_t i = 0; i < frames; ++i) {
+        stereo[2*i + 0] = mono[i];
+        stereo[2*i + 1] = mono[i];
+    }
 }
 
 }  // namespace engine

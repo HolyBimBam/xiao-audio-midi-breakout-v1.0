@@ -1,0 +1,10 @@
+{
+  "name": "cmsis_shim",
+  "version": "0.1.0",
+  "description": "Minimal CMSIS DSP function shim (arm_fill_f32, arm_float_to_q15, q15_t/q31_t typedefs) so Synth_Dexed compiles on arduino-pico for RP2350 without pulling in the full CMSIS DSP library.",
+  "build": {
+    "flags": [
+      "-I."
+    ]
+  }
+}
