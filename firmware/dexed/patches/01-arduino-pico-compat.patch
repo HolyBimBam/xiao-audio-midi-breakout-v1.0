@@ -1,0 +1,69 @@
+diff --git a/src/compressor.h b/src/compressor.h
+index 94bc2d1..6c6978b 100644
+--- a/src/compressor.h
++++ b/src/compressor.h
+@@ -17,6 +17,7 @@
+ 
+ #ifndef TEENSYDUINO
+ 
++#include <Arduino.h>          // for 'boolean' typedef on non-Teensy targets
+ #include <algorithm>
+ #include <inttypes.h>
+ #include <arm_math.h> //ARM DSP extensions.  https://www.keil.com/pack/doc/CMSIS/DSP/html/index.html
+diff --git a/src/dexed.cpp b/src/dexed.cpp
+index e0ec110..5652e4f 100644
+--- a/src/dexed.cpp
++++ b/src/dexed.cpp
+@@ -22,6 +22,7 @@
+    Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
+ 
+ */
++#include <Arduino.h>          // for 'constrain' macro on non-Teensy targets
+ #include <arm_math.h>
+ #include <limits.h>
+ #include <cstdlib>
+diff --git a/src/dexed.h b/src/dexed.h
+index d40db0a..75223eb 100644
+--- a/src/dexed.h
++++ b/src/dexed.h
+@@ -386,8 +386,14 @@ class Dexed
+     EngineMsfa* engineMsfa;
+     EngineMkI* engineMkI;
+     EngineOpl* engineOpl;
++  public:
++    // Made public so the audio loop on non-Teensy targets (arduino-pico)
++    // can pull samples out of the engine. Teensy wraps the engine in an
++    // AudioStream subclass which uses these from inside the class
++    // hierarchy.
+     void getSamples(float* buffer, uint16_t n_samples);
+     void getSamples(int16_t* buffer, uint16_t n_samples);
++  protected:
+     void compress(float* wav_in, float* wav_out, uint16_t n, float threshold, float slope, uint16_t sr,  float tla, float twnd, float tatt, float trel);
+     bool use_compressor;
+     uint8_t velocity_offset;
+diff --git a/src/synth.h b/src/synth.h
+index aa44782..a90d206 100644
+--- a/src/synth.h
++++ b/src/synth.h
+@@ -97,5 +97,20 @@ static inline uint32_t millis (void)
+         return uint32_t(CTimer::Get ()->GetClockTicks () / (CLOCKHZ / 1000));
+ }
+ 
++#endif  // __circle__
++
++// arduino-pico / generic non-Teensy non-circle fallback. Teensy gets
++// signed_saturate_rshift from its core; circle gets it above; everyone
++// else needs it here so dexed.cpp compiles.
++#if !defined(TEENSYDUINO) && !defined(__circle__)
++static inline int32_t signed_saturate_rshift(int32_t val, int32_t bits, int32_t rshift)
++{
++    int32_t out = val >> rshift;
++    int32_t max = 1 << (bits - 1);
++    if (out >=  max)     out =  max - 1;
++    if (out <  -max)     out = -max;
++    return out;
++}
+ #endif
+-#endif
++
++#endif  // SYNTH_H

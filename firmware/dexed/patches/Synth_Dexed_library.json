@@ -1,0 +1,17 @@
+{
+  "name": "Synth_Dexed",
+  "version": "1.0",
+  "description": "Six-operator DX7 FM synth engine extracted from Dexed (asb2m10/dexed). Vendored locally to patch Arduino.h includes for arduino-pico / RP2350 builds.",
+  "build": {
+    "srcDir": "src",
+    "srcFilter": [
+      "+<*>",
+      "-<../name.c>",
+      "-<synth_dexed.cpp>"
+    ],
+    "flags": [
+      "-Wno-narrowing",
+      "-Wno-unused-variable"
+    ]
+  }
+}
