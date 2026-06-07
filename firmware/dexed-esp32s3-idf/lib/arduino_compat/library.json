@@ -1,0 +1,8 @@
+{
+  "name": "arduino_compat",
+  "version": "0.1.0",
+  "description": "Minimal Arduino.h shim for ESP-IDF builds (boolean + constrain only). Lets Synth_Dexed's arduino-pico-compat patch compile against pure ESP-IDF without dragging in arduino-esp32.",
+  "build": {
+    "flags": ["-I."]
+  }
+}

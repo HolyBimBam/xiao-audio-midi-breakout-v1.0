@@ -129,9 +129,11 @@ static void on_usb_midi(const uint8_t *data, uint8_t len) {
 // ---------- engine adapter (used from audio task / core 1) ----------
 namespace engine {
 
-// Start at 8 voices; bump after measuring CPU. Pico2Dexed hits 10 on
-// RP2350-bare-metal; ESP32-S3 LX7 + Espressif I2S should match or beat.
-static constexpr uint8_t MAX_VOICES = 8;
+// Measured ceiling on this build: 6 voices clean, 7+ starts to drop
+// out under chord load (the OBXd filter is active and takes a chunk
+// of the per-sample budget). Voice-stealing kicks in cleanly at this
+// cap instead of allocating voices we can't render in time.
+static constexpr uint8_t MAX_VOICES = 6;
 
 // OBXd cutoff cap. At 44.1 kHz Nyquist is 22 kHz so the filter's 19 kHz
 // top is safe, but we still leave a tiny margin against tanf() blow-up.

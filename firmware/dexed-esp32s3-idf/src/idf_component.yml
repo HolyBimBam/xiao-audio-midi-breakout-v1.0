@@ -1,0 +1,8 @@
+## ESP-IDF Component Manager manifest for the main component.
+## PlatformIO with framework=espidf reads this to pull external IDF
+## components from the Espressif component registry.
+
+dependencies:
+  idf: ">=5.0"
+  espressif/esp_tinyusb: "^1.4.0"
+  espressif/led_strip: "^2.5.0"

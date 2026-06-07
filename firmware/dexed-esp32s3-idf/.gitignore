@@ -1,0 +1,13 @@
+# Auto-downloaded ESP-IDF components (re-fetched by `pio run`)
+managed_components/
+
+# Generated sdkconfig (lives outside source; regenerated from sdkconfig.defaults)
+sdkconfig
+sdkconfig.*
+!sdkconfig.defaults
+
+# CMake / PlatformIO artefacts
+.pio/
+build/
+CMakeFiles/
+CMakeCache.txt

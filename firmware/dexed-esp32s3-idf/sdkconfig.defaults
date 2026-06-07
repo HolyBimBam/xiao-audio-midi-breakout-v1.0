@@ -1,0 +1,40 @@
+# sdkconfig defaults for the pure-ESP-IDF dexed firmware on XIAO ESP32-S3.
+# PlatformIO regenerates sdkconfig from this on first build.
+
+# FreeRTOS at 1000 Hz tick keeps audio task wakeups precise (default IDF
+# is 100 Hz, which would be too coarse for our buffer-refill cadence).
+CONFIG_FREERTOS_HZ=1000
+
+# Aggressive perf-optimised build. PlatformIO build_flags add -O3
+# explicitly too; this enables IDF's matching optimisation tier.
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# PSRAM enabled (XIAO ESP32-S3 has 8 MB) but DO NOT allow BSS or rodata
+# to be placed there -- PSRAM random reads are 5-10x slower than internal
+# SRAM and would slow the FM kernel's LUTs.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=n
+CONFIG_SPIRAM_RODATA=n
+CONFIG_SPIRAM_USE_MALLOC=n
+
+# Disable Wi-Fi & BT controller builds entirely so they don't consume
+# RAM, flash, or CPU. We don't need them.
+CONFIG_ESP_WIFI_ENABLED=n
+CONFIG_BT_ENABLED=n
+
+# Main task on core 0 so core 1 is dedicated to audio.
+CONFIG_ESP_MAIN_TASK_AFFINITY_CPU0=y
+
+# CPU at 240 MHz (the chip's max).
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
+
+# A single-app partition layout -- we don't need OTA.
+CONFIG_PARTITION_TABLE_SINGLE_APP=y
+
+# Enable TinyUSB MIDI device class. Default is 0 which compiles the
+# code but doesn't link the symbols.
+CONFIG_TINYUSB_MIDI_COUNT=1
