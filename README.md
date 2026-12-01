@@ -77,6 +77,12 @@ Hard constraints to keep in mind for any firmware:
   RP2350. **Scaffold only** as of June 2026; engine wiring is a small
   contained TODO in `src/main.cpp`.
 
+- [`firmware/dubsiren/`](firmware/dubsiren/) — dub siren with tape echo
+  (port of the Pink DubCat). SW1 triggers, SW2 steps through 8 presets,
+  the pots set pitch / wobble / dub; hold SW2 for echo time / tone /
+  volume. MIDI notes, CCs and clock sync. Also a USB audio input device
+  (stereo 48 kHz) so the sound can be recorded straight over USB-C.
+
 To add a new firmware, drop it under `firmware/<name>/` and add a row
 above. The breakout's pin map is the same for all of them — see
 [`CLAUDE.md`](CLAUDE.md) for AMY/RP2350 quirks and the SW1/SW2 hardware
