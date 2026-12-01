@@ -2,20 +2,28 @@
 
 ## Hardware bodge required for buttons
 
-The schematic wires each tactile switch (SW1/SW2) with a 100 nF cap on one
-terminal and a 1 kΩ on the other, both meeting at the GPIO — but neither
-button terminal is connected to GND or VCC. As shipped, pressing the
-buttons does nothing because there's no DC path.
+On the v1.0 board the tactile switches (SW1/SW2) are not connected to the
+Xiao at all. Two schematic errors:
 
-**Fix:** solder a wire from **pin 2 of each switch to GND**. Pin 2 is the
-cap-side terminal (internally bonded to pin 1). After the bodge:
+- The switch nets are named `SWITCH1`/`SWITCH2`, but the Xiao header pins
+  carry the net names `D3` and `SWITCH`, so no track joins them.
+- The GND flag at switch pin 2 is an open stub, so the switches have no
+  GND either.
 
-- Idle: GPIO HIGH (internal `INPUT_PULLUP` wins)
-- Press: GPIO LOW (1 kΩ to GND beats the ~50 kΩ pullup)
+**Fix (two wires per switch):**
 
-Don't bodge pin 4 — that ties the resistor side to GND and the GPIO
-sticks low permanently. Easy to spot in the firmware heartbeat: stuck
-buttons show as `sw1=0 sw2=0`.
+- SW1: one side → Xiao left-row pad 4 (D3, GP5), other side → GND
+- SW2: one side → Xiao left-row pad 5 (D4, GP6), other side → GND
+
+Switch legs 1+2 are one side, 3+4 the other. A GND wire alone is not
+enough. No firmware change needed; the firmwares already use GP5/GP6 with
+`INPUT_PULLUP`:
+
+- Idle: GPIO HIGH
+- Press: GPIO LOW
+
+Check with the firmware heartbeat: `sw1=1 sw2=1` idle, `0` while held.
+Confirmed working with the dubsiren firmware (Dec 2026).
 
 ## AMY on RP2350 — what wedges and what doesn't
 
